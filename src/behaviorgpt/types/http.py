@@ -85,6 +85,10 @@ class UnboxAIRequest(BaseModel):
     # The name the call is recorded under, such as "autocomplete"; unset, the
     # endpoint's.
     call: Optional[str] = None
+    # Search only: blending full-text matches of the query into the ranking,
+    # `{"enabled": bool, "config": {"text_weight": float}}`. Unset, the
+    # deployment decides.
+    fulltext_match_booster: Optional[dict] = None
 
     @field_validator("timestamp")
     @classmethod

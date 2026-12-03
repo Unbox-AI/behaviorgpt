@@ -56,6 +56,8 @@ print(client.similar_items(res.items[0].id).names)
 
 `complete` takes the history and returns the items most likely to come next. Each result in `res.items` has an `id`, a `score` and the catalog row in `data`; `res.to_pandas()` gives a DataFrame if pandas is installed.
 
+A history that ends in a search can also weigh how well each item's name matches the words: `text_match=True` uses the API's settings, a number from 0 to 2 sets the weight (`text_match=0.5`), `False` keeps the model's ranking alone. Left out, the deployment decides.
+
 ## How it works
 
 - **One call, many features.** Every request asks the same question: given what this person did, which items are they most likely to act on next? The history picks the feature. End it with a `Search` for search results, with a `View` for "more like this", with an `Order` for what they want after buying; leave it empty for a cold start.

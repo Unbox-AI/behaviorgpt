@@ -194,9 +194,11 @@ class _BaseClient:
         record_call: Optional[bool] = None,
         call: Optional[str] = None,
         timestamp: Optional[datetime] = None,
+        text_match: Union[bool, float, None] = None,
     ) -> tuple[bool, UnboxAIRequest, _Target]:
         """The request `complete` sends, whether it goes to search, and the
         catalogs it reads."""
+        booster = _text_match(text_match)
         if timestamp is not None and timestamp.tzinfo is None:
             raise ValueError("timestamp must be timezone-aware")
         if predict not in ("view", "purchase"):
@@ -238,6 +240,7 @@ class _BaseClient:
                 record_call=record_call,
                 call=call,
                 timestamp=timestamp,
+                fulltext_match_booster=booster,
             )
             return True, req, target
 
@@ -511,6 +514,7 @@ class UnboxAIClient(_BaseClient):
         user: Optional[User] = None,
         user_id: Optional[str] = None,
         timestamp: Optional[datetime] = None,
+        text_match: Union[bool, float, None] = None,
     ) -> UnboxAIResponse:
         """Rank the items most likely to come after `history`.
 
@@ -523,6 +527,12 @@ class UnboxAIClient(_BaseClient):
         When the history ends in searches, up to `max_trailing_searches` of
         them in a row, the query included, reach the model, so `nike` then
         `shoes` reads as one intent.
+
+        `text_match` blends how well each item's name matches the search's words
+        into the ranking, and adds strong matches the model left out: `True`
+        with the API's settings, a number (0 to 2) as the weight of the text
+        match, `False` for the model's ranking alone. Left out, the deployment
+        decides. Only a history that ends in a search reads it.
 
         `catalog_ids` ranks several catalogs together instead of one, for
         instance your own and `retail_catalog`: each item of the result says
@@ -576,6 +586,7 @@ class UnboxAIClient(_BaseClient):
             user_id,
             record_call=_record_call(user_id, register),
             timestamp=timestamp,
+            text_match=text_match,
         )
         endpoint = self.search if is_search else self.recommendations
         response = endpoint.create(payload=req, headers=target.headers)
@@ -996,6 +1007,7 @@ class AsyncUnboxAIClient(_BaseClient):
         user: Optional[User] = None,
         user_id: Optional[str] = None,
         timestamp: Optional[datetime] = None,
+        text_match: Union[bool, float, None] = None,
     ) -> UnboxAIResponse:
         """Rank the items most likely to come after `history`; see
         `UnboxAIClient.complete`."""
@@ -1014,6 +1026,7 @@ class AsyncUnboxAIClient(_BaseClient):
             user_id,
             record_call=_record_call(user_id, register),
             timestamp=timestamp,
+            text_match=text_match,
         )
         endpoint = self.search if is_search else self.recommendations
         response = await endpoint.create(payload=req, headers=target.headers)
@@ -1258,6 +1271,18 @@ def _map_ready(joint: CatalogMap, deadline: float) -> bool:
             response=joint.model_dump(mode="json"),
         )
     return False
+
+
+def _text_match(text_match: Union[bool, float, None]) -> Optional[dict]:
+    """The search's full-text booster options for `text_match`: None leaves
+    them to the deployment."""
+    if text_match is None:
+        return None
+    if isinstance(text_match, bool):
+        return {"enabled": text_match}
+    if not 0 <= text_match <= 2:
+        raise ValueError(f"text_match must be between 0 and 2, got {text_match}")
+    return {"enabled": True, "config": {"text_weight": float(text_match)}}
 
 
 def _registers(register_event: Optional[bool], user_id: Optional[str]) -> bool:
