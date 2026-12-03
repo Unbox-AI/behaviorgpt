@@ -271,3 +271,37 @@ def test_waiting_draws_the_bar_by_default(monkeypatch):
     lines = out.screen()
     assert lines[0].startswith("keywords generating |")
     assert lines[1].startswith("ingest done")
+
+
+def test_a_job_queued_behind_another_is_waited_for_past_the_usual_grace(monkeypatch):
+    """The service takes one keywords job at a time. A job it accepted reads
+    as unknown (404) until a worker takes it, which is as long as the jobs
+    ahead of it take: half an hour behind an 18,000-item catalog."""
+    from behaviorgpt.resources import catalogs as module
+
+    calls: list[httpx.Request] = []
+    answers = [404] * 6 + [READY]
+    clock = iter(range(0, 100_000, 400))  # each look at the clock is 400 s on
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        calls.append(request)
+        if request.method == "POST":
+            return httpx.Response(202, json=ACCEPTED)
+        answer = answers.pop(0) if len(answers) > 1 else answers[0]
+        if answer == 404:
+            return httpx.Response(404, json={"detail": f"unknown job: {JOB}"})
+        return httpx.Response(200, json=answer)
+
+    client = UnboxAIClient(market="us", api_key="ubx_test", base_url=BASE)
+    client._http_client._transport = httpx.MockTransport(handle)
+    monkeypatch.setattr(module.time, "monotonic", lambda: next(clock))
+    monkeypatch.setattr(module.time, "sleep", lambda _: None)
+    seen = []
+    client.add_keywords(CATALOG, wait=True, on_progress=seen.append)
+    assert [s.status for s in seen] == ["queued"] * 6 + ["ready"]
+
+    # a grace the caller names is still kept: past it, the 404 is raised
+    answers[:] = [404, READY]
+    with pytest.raises(UnboxAIError) as exc:
+        client.add_keywords(CATALOG, wait=True, startup_grace=120.0)
+    assert exc.value.status_code == 404

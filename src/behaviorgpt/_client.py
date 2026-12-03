@@ -701,7 +701,7 @@ class UnboxAIClient(_BaseClient):
         interval: float = 5.0,
         timeout: float = 600.0,
         on_progress: Optional[Callable[[JobStatus], None]] = None,
-        startup_grace: float = 120.0,
+        startup_grace: Optional[float] = None,
         reference_time: Optional[datetime | str] = None,
         keywords: bool = False,
     ) -> EmbedJobDetails:
@@ -742,7 +742,7 @@ class UnboxAIClient(_BaseClient):
         interval: float = 5.0,
         timeout: float = 600.0,
         on_progress: Optional[Callable[[JobStatus], None]] = None,
-        startup_grace: float = 120.0,
+        startup_grace: Optional[float] = None,
     ) -> AddItemsJobDetails:
         """Add items to, or replace items in, an embedded catalog without
         re-embedding the rest of it.
@@ -777,7 +777,7 @@ class UnboxAIClient(_BaseClient):
         interval: float = 5.0,
         timeout: float = 4 * 3600.0,
         on_progress: Optional[Callable[[JobStatus], None]] = None,
-        startup_grace: float = 120.0,
+        startup_grace: Optional[float] = None,
     ) -> AddKeywordsJobDetails:
         """Generate the search keywords and browse categories `sections`
         groups items by, for a catalog embedded without them.
@@ -1105,7 +1105,7 @@ class AsyncUnboxAIClient(_BaseClient):
         interval: float = 5.0,
         timeout: float = 600.0,
         on_progress: Optional[Callable[[JobStatus], None]] = None,
-        startup_grace: float = 120.0,
+        startup_grace: Optional[float] = None,
         reference_time: Optional[datetime | str] = None,
         keywords: bool = False,
     ) -> EmbedJobDetails:
@@ -1133,7 +1133,7 @@ class AsyncUnboxAIClient(_BaseClient):
         interval: float = 5.0,
         timeout: float = 600.0,
         on_progress: Optional[Callable[[JobStatus], None]] = None,
-        startup_grace: float = 120.0,
+        startup_grace: Optional[float] = None,
     ) -> AddItemsJobDetails:
         """Add or replace items in an embedded catalog; see
         `UnboxAIClient.add_items`."""
@@ -1156,7 +1156,7 @@ class AsyncUnboxAIClient(_BaseClient):
         interval: float = 5.0,
         timeout: float = 4 * 3600.0,
         on_progress: Optional[Callable[[JobStatus], None]] = None,
-        startup_grace: float = 120.0,
+        startup_grace: Optional[float] = None,
     ) -> AddKeywordsJobDetails:
         """Generate keywords for a catalog embedded without them; see
         `UnboxAIClient.add_keywords`."""

@@ -471,7 +471,7 @@ class Catalogs:
         interval: float = 5.0,
         timeout: float = 600.0,
         on_progress: Optional[Callable[[JobStatus], None]] = None,
-        startup_grace: float = 120.0,
+        startup_grace: Optional[float] = None,
         reference_time: Optional[datetime | str] = None,
         keywords: bool = False,
     ) -> EmbedJobDetails:
@@ -484,6 +484,11 @@ class Catalogs:
         polling every `interval` seconds and giving up after `timeout`.
         `on_progress` is called with each status read while waiting; by
         default a progress bar is drawn (see `ProgressBar`).
+
+        A job the service has accepted reads as unknown until a worker takes
+        it, which is as long as the jobs ahead of it take. It is reported as
+        `queued` and waited for until `timeout`; `startup_grace` (seconds)
+        gives up on a job that has not started sooner than that.
 
         `keywords=True` also generates search keywords and browse categories
         for the items, which `sections` groups by. It adds time before the
@@ -510,7 +515,7 @@ class Catalogs:
                 interval=interval,
                 timeout=timeout,
                 on_progress=on_progress,
-                startup_grace=startup_grace,
+                startup_grace=timeout if startup_grace is None else startup_grace,
             )
 
         return job
@@ -524,7 +529,7 @@ class Catalogs:
         interval: float = 5.0,
         timeout: float = 600.0,
         on_progress: Optional[Callable[[JobStatus], None]] = None,
-        startup_grace: float = 120.0,
+        startup_grace: Optional[float] = None,
     ) -> AddItemsJobDetails:
         """Upload the parquet at `path` and embed its items into the catalog
         `catalog_id`, without re-embedding the rest of it.
@@ -550,7 +555,7 @@ class Catalogs:
                 interval=interval,
                 timeout=timeout,
                 on_progress=on_progress,
-                startup_grace=startup_grace,
+                startup_grace=timeout if startup_grace is None else startup_grace,
             )
 
         return job
@@ -564,7 +569,7 @@ class Catalogs:
         interval: float = 5.0,
         timeout: float = 4 * 3600.0,
         on_progress: Optional[Callable[[JobStatus], None]] = None,
-        startup_grace: float = 120.0,
+        startup_grace: Optional[float] = None,
     ) -> AddKeywordsJobDetails:
         """Generate search keywords and browse categories for the ready
         catalog `catalog_id`, from the items it already has; nothing is
@@ -585,7 +590,7 @@ class Catalogs:
                 interval=interval,
                 timeout=timeout,
                 on_progress=on_progress,
-                startup_grace=startup_grace,
+                startup_grace=timeout if startup_grace is None else startup_grace,
             )
 
         return job
@@ -617,7 +622,9 @@ class Catalogs:
         state, which can be seconds after the upload returns (or longer if the
         GPU worker is busy). Within `startup_grace` seconds that 404 is
         reported as status `queued` and polling continues; after it, the 404
-        is raised as it stands.
+        is raised as it stands. `embed`, `add_items` and `add_keywords` wait
+        with a grace as long as their `timeout`, since the service has just
+        accepted the job; here the id may be anyone's, so it is short.
 
         A job that fails for good says why in `error`. A `failed` status
         without an error can be temporary, while the job is retried, so it is
@@ -706,7 +713,7 @@ class AsyncCatalogs:
         interval: float = 5.0,
         timeout: float = 600.0,
         on_progress: Optional[Callable[[JobStatus], None]] = None,
-        startup_grace: float = 120.0,
+        startup_grace: Optional[float] = None,
         reference_time: Optional[datetime | str] = None,
         keywords: bool = False,
     ) -> EmbedJobDetails:
@@ -727,7 +734,7 @@ class AsyncCatalogs:
                 interval=interval,
                 timeout=timeout,
                 on_progress=on_progress,
-                startup_grace=startup_grace,
+                startup_grace=timeout if startup_grace is None else startup_grace,
             )
 
         return job
@@ -741,7 +748,7 @@ class AsyncCatalogs:
         interval: float = 5.0,
         timeout: float = 600.0,
         on_progress: Optional[Callable[[JobStatus], None]] = None,
-        startup_grace: float = 120.0,
+        startup_grace: Optional[float] = None,
     ) -> AddItemsJobDetails:
         check_catalog_schema(path)
 
@@ -759,7 +766,7 @@ class AsyncCatalogs:
                 interval=interval,
                 timeout=timeout,
                 on_progress=on_progress,
-                startup_grace=startup_grace,
+                startup_grace=timeout if startup_grace is None else startup_grace,
             )
 
         return job
@@ -773,7 +780,7 @@ class AsyncCatalogs:
         interval: float = 5.0,
         timeout: float = 4 * 3600.0,
         on_progress: Optional[Callable[[JobStatus], None]] = None,
-        startup_grace: float = 120.0,
+        startup_grace: Optional[float] = None,
     ) -> AddKeywordsJobDetails:
         response = await self._client.post(
             keywords_path(catalog_id), **keywords_body(fast)
@@ -786,7 +793,7 @@ class AsyncCatalogs:
                 interval=interval,
                 timeout=timeout,
                 on_progress=on_progress,
-                startup_grace=startup_grace,
+                startup_grace=timeout if startup_grace is None else startup_grace,
             )
 
         return job
