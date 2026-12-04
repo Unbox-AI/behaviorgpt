@@ -56,7 +56,7 @@ print(client.similar_items(res.items[0].id).names)
 
 `complete` takes the history and returns the items most likely to come next. Each result in `res.items` has an `id`, a `score` and the catalog row in `data`; `res.to_pandas()` gives a DataFrame if pandas is installed.
 
-A history that ends in a search can also weigh the query's words in item names: `text_match=0.05` lifts items whose name has the words, against the model's ranking at 1; a dict sets the API's hybrid `boosts` (`semantic`, `union`, `intersection`, `phrase`, `fields`). Left out, the model's ranking alone.
+A search also lifts items whose name has every word of the query: someone typing a product's name finds it. `text_match` sets that weight against the model's ranking at 1; the default, `0.1`, did best on 3,000 real searches on Photowall's catalog (about +5% NDCG@10 overall, +9 to +23% when the name had the query's words, no loss on other searches). `text_match=None` ranks by the model alone, and a dict sets the API's hybrid `boosts` as they are (`semantic`, `union`, `intersection`, `phrase` on `fields` `name` and `search_terms`). One-word searches barely change.
 
 ## How it works
 

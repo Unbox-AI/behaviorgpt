@@ -26,15 +26,20 @@ def posted(history, **kwargs) -> tuple[str, dict]:
     return requests[0].url.path, json.loads(requests[0].content)
 
 
-def test_left_out_nothing_is_sent():
-    _, body = posted(SEARCH)
+def test_by_default_names_with_every_word_are_lifted():
+    path, body = posted(SEARCH)
+    assert path.endswith("/vector/search")
+    assert body["boosts"] == {"semantic": 1.0, "intersection": 0.1, "fields": ["name"]}
+
+
+def test_none_ranks_by_the_model_alone():
+    _, body = posted(SEARCH, text_match=None)
     assert "boosts" not in body
 
 
-def test_a_number_weighs_name_words_against_the_model():
-    path, body = posted(SEARCH, text_match=0.05)
-    assert path.endswith("/vector/search")
-    assert body["boosts"] == {"semantic": 1.0, "union": 0.05, "fields": ["name"]}
+def test_a_number_is_the_weight():
+    _, body = posted(SEARCH, text_match=0.3)
+    assert body["boosts"]["intersection"] == 0.3
 
 
 def test_a_dict_is_sent_as_it_is():
@@ -44,7 +49,7 @@ def test_a_dict_is_sent_as_it_is():
 
 
 def test_not_sent_without_a_search():
-    path, body = posted([[View("a")]], text_match=0.05)
+    path, body = posted([[View("a")]])
     assert not path.endswith("/search")
     assert "boosts" not in body
 
@@ -70,4 +75,17 @@ def test_async_sends_it_too():
         await client.aclose()
 
     asyncio.run(go())
-    assert json.loads(requests[0].content)["boosts"]["union"] == 0.1
+    assert json.loads(requests[0].content)["boosts"]["intersection"] == 0.1
+
+
+def test_autocomplete_sends_no_boosts():
+    requests: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        return httpx.Response(200, json=PAGE)
+
+    client = UnboxAIClient("US", api_key="test", base_url="http://sdk.test/v1")
+    client._http_client._transport = httpx.MockTransport(handler)
+    client.autocomplete("forest wal", catalog_id="cat")
+    assert all("boosts" not in json.loads(r.content) for r in requests)
