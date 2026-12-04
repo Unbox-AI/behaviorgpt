@@ -1,6 +1,6 @@
 [project]
 name = "behaviorgpt"
-version = "0.11.1"
+version = "0.12.0"
 description = "Python client for BehaviorGPT, UnboxAI's Large Behavioral Model for search, recommendations and personalization"
 readme = "README.md"
 license = "MIT"

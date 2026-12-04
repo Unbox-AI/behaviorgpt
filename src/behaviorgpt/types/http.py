@@ -85,6 +85,10 @@ class UnboxAIRequest(BaseModel):
     # The name the call is recorded under, such as "autocomplete"; unset, the
     # endpoint's.
     call: Optional[str] = None
+    # Search only: the weights of the hybrid search's clauses, the model's
+    # ranking (`semantic`) and keyword matches of the query (`union`,
+    # `intersection`, `phrase` on `fields`). Unset, the model's ranking alone.
+    boosts: Optional[dict] = None
 
     @field_validator("timestamp")
     @classmethod
