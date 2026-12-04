@@ -194,11 +194,11 @@ class _BaseClient:
         record_call: Optional[bool] = None,
         call: Optional[str] = None,
         timestamp: Optional[datetime] = None,
-        text_match: Union[bool, float, None] = None,
+        text_match: Union[float, dict, None] = None,
     ) -> tuple[bool, UnboxAIRequest, _Target]:
         """The request `complete` sends, whether it goes to search, and the
         catalogs it reads."""
-        booster = _text_match(text_match)
+        boosts = _text_match(text_match)
         if timestamp is not None and timestamp.tzinfo is None:
             raise ValueError("timestamp must be timezone-aware")
         if predict not in ("view", "purchase"):
@@ -240,7 +240,7 @@ class _BaseClient:
                 record_call=record_call,
                 call=call,
                 timestamp=timestamp,
-                fulltext_match_booster=booster,
+                boosts=boosts,
             )
             return True, req, target
 
@@ -514,7 +514,7 @@ class UnboxAIClient(_BaseClient):
         user: Optional[User] = None,
         user_id: Optional[str] = None,
         timestamp: Optional[datetime] = None,
-        text_match: Union[bool, float, None] = None,
+        text_match: Union[float, dict, None] = None,
     ) -> UnboxAIResponse:
         """Rank the items most likely to come after `history`.
 
@@ -528,11 +528,12 @@ class UnboxAIClient(_BaseClient):
         them in a row, the query included, reach the model, so `nike` then
         `shoes` reads as one intent.
 
-        `text_match` blends how well each item's name matches the search's words
-        into the ranking, and adds strong matches the model left out: `True`
-        with the API's settings, a number (0 to 2) as the weight of the text
-        match, `False` for the model's ranking alone. Left out, the deployment
-        decides. Only a history that ends in a search reads it.
+        `text_match` adds keyword matching to a search: a number is the weight of
+        the query's words found in an item's name, against the model's ranking
+        at 1 (`0.05` lifts exact names, `1` ranks nearly by words alone); a
+        dict sets the API's hybrid `boosts` as they are, e.g. `{"semantic": 1,
+        "union": 0.05, "fields": ["name", "search_terms"]}`. Left out, the
+        model's ranking alone. Only a history that ends in a search reads it.
 
         `catalog_ids` ranks several catalogs together instead of one, for
         instance your own and `retail_catalog`: each item of the result says
@@ -1007,7 +1008,7 @@ class AsyncUnboxAIClient(_BaseClient):
         user: Optional[User] = None,
         user_id: Optional[str] = None,
         timestamp: Optional[datetime] = None,
-        text_match: Union[bool, float, None] = None,
+        text_match: Union[float, dict, None] = None,
     ) -> UnboxAIResponse:
         """Rank the items most likely to come after `history`; see
         `UnboxAIClient.complete`."""
@@ -1273,16 +1274,17 @@ def _map_ready(joint: CatalogMap, deadline: float) -> bool:
     return False
 
 
-def _text_match(text_match: Union[bool, float, None]) -> Optional[dict]:
-    """The search's full-text booster options for `text_match`: None leaves
-    them to the deployment."""
-    if text_match is None:
-        return None
-    if isinstance(text_match, bool):
-        return {"enabled": text_match}
-    if not 0 <= text_match <= 2:
-        raise ValueError(f"text_match must be between 0 and 2, got {text_match}")
-    return {"enabled": True, "config": {"text_weight": float(text_match)}}
+def _text_match(text_match: Union[float, dict, None]) -> Optional[dict]:
+    """The search's hybrid `boosts` for `text_match`: a number weighs the query's
+    words in item names against the model's ranking (1); a dict is sent as it
+    is; None sends nothing, the model's ranking alone."""
+    if text_match is None or isinstance(text_match, dict):
+        return text_match
+    if isinstance(text_match, bool) or not 0 <= text_match <= 10:
+        raise ValueError(
+            f"text_match must be a number from 0 to 10, got {text_match!r}"
+        )
+    return {"semantic": 1.0, "union": float(text_match), "fields": ["name"]}
 
 
 def _registers(register_event: Optional[bool], user_id: Optional[str]) -> bool:

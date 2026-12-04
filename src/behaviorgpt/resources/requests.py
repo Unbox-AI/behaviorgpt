@@ -32,7 +32,7 @@ class UnboxAIRequester:
         user_id: Optional[str] = None,
         record_call: Optional[bool] = None,
         call: Optional[str] = None,
-        fulltext_match_booster: Optional[dict] = None,
+        boosts: Optional[dict] = None,
     ) -> UnboxAIRequest:
         return UnboxAIRequest(
             query=query,
@@ -51,5 +51,5 @@ class UnboxAIRequester:
             type=recommendation_type,
             record_call=record_call,
             call=call,
-            fulltext_match_booster=fulltext_match_booster,
+            boosts=boosts,
         )

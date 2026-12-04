@@ -56,7 +56,7 @@ print(client.similar_items(res.items[0].id).names)
 
 `complete` takes the history and returns the items most likely to come next. Each result in `res.items` has an `id`, a `score` and the catalog row in `data`; `res.to_pandas()` gives a DataFrame if pandas is installed.
 
-A history that ends in a search can also weigh how well each item's name matches the words: `text_match=True` uses the API's settings, a number from 0 to 2 sets the weight (`text_match=0.5`), `False` keeps the model's ranking alone. Left out, the deployment decides.
+A history that ends in a search can also weigh the query's words in item names: `text_match=0.05` lifts items whose name has the words, against the model's ranking at 1; a dict sets the API's hybrid `boosts` (`semantic`, `union`, `intersection`, `phrase`, `fields`). Left out, the model's ranking alone.
 
 ## How it works
 
