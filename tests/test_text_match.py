@@ -32,6 +32,20 @@ def test_by_default_names_with_every_word_are_lifted():
     assert body["boosts"] == {"semantic": 1.0, "intersection": 0.1, "fields": ["name"]}
 
 
+def test_a_search_with_nothing_before_it_leans_more_on_its_words():
+    # only its words to go on
+    _, body = posted([[Search("eden soffa")]])
+    assert body["boosts"] == {"semantic": 1.0, "intersection": 0.5, "fields": ["name"]}
+    # an earlier search is a history too, and so is the one stored for a user_id
+    _, body = posted([[Search("soffa"), Search("eden soffa")]])
+    assert body["boosts"]["intersection"] == 0.1
+    _, body = posted([[Search("eden soffa")]], user_id="u1")
+    assert body["boosts"]["intersection"] == 0.1
+    # a weight the caller names is used whatever came before
+    _, body = posted([[Search("eden soffa")]], text_match=0.1)
+    assert body["boosts"]["intersection"] == 0.1
+
+
 def test_none_ranks_by_the_model_alone():
     _, body = posted(SEARCH, text_match=None)
     assert "boosts" not in body
