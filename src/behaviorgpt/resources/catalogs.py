@@ -20,6 +20,7 @@ from behaviorgpt.types import (
     AddItemsJobDetails,
     AddKeywordsJobDetails,
     CatalogMap,
+    CatalogModel,
     CatalogSummary,
     EmbedJobDetails,
     JobStatus,
@@ -298,7 +299,10 @@ class ProgressBar:
 
 
 def upload_form(
-    path: Path, reference_time: Optional[datetime | str], keywords: bool = False
+    path: Path,
+    reference_time: Optional[datetime | str],
+    keywords: bool = False,
+    model: Optional[str] = None,
 ) -> dict:
     """Check the parquet and return the upload's form fields."""
     check_catalog_schema(path)
@@ -307,6 +311,8 @@ def upload_form(
         form["reference_time"] = format_reference_time(reference_time)
     if keywords:
         form["keywords"] = "true"
+    if model:
+        form["model"] = model
     return form
 
 
@@ -336,6 +342,10 @@ def catalog_path(catalog_id: str) -> str:
 
 def catalog_summaries(response: httpx.Response) -> list[CatalogSummary]:
     return [CatalogSummary(**c) for c in handle_response(response)["catalogs"]]
+
+
+def catalog_models(response: httpx.Response) -> list[CatalogModel]:
+    return [CatalogModel(**row) for row in handle_response(response)["models"]]
 
 
 def similar_items_body(
@@ -474,6 +484,7 @@ class Catalogs:
         startup_grace: Optional[float] = None,
         reference_time: Optional[datetime | str] = None,
         keywords: bool = False,
+        model: Optional[str] = None,
     ) -> EmbedJobDetails:
         """Upload the parquet at `path`.
 
@@ -495,8 +506,13 @@ class Catalogs:
         catalog is ready, so allow a longer `timeout`. If generation fails,
         the catalog still goes live, without keywords: the job status then
         reads `keywords_skipped`, with the reason in `keywords_error`.
+
+        `model` is the model that embeds a new catalog, when it is not the
+        deployment's own: a `key` from `list_models()`. A catalog keeps its
+        model, and every call that reads the catalog goes to it; uploading
+        the same name again keeps the model the catalog has.
         """
-        form = upload_form(path, reference_time, keywords)
+        form = upload_form(path, reference_time, keywords, model)
 
         with open(path, "rb") as f:
             response = self._client.post(
@@ -696,6 +712,9 @@ class Catalogs:
     def list_catalogs(self) -> list[CatalogSummary]:
         return catalog_summaries(self._client.get("/catalogs"))
 
+    def list_models(self) -> list[CatalogModel]:
+        return catalog_models(self._client.get("/catalog-models"))
+
     def delete_catalog(self, catalog_id: str) -> None:
         handle_response(self._client.delete(catalog_path(catalog_id)))
 
@@ -716,8 +735,9 @@ class AsyncCatalogs:
         startup_grace: Optional[float] = None,
         reference_time: Optional[datetime | str] = None,
         keywords: bool = False,
+        model: Optional[str] = None,
     ) -> EmbedJobDetails:
-        form = upload_form(path, reference_time, keywords)
+        form = upload_form(path, reference_time, keywords, model)
 
         with open(path, "rb") as f:
             response = await self._client.post(
@@ -858,6 +878,9 @@ class AsyncCatalogs:
 
     async def list_catalogs(self) -> list[CatalogSummary]:
         return catalog_summaries(await self._client.get("/catalogs"))
+
+    async def list_models(self) -> list[CatalogModel]:
+        return catalog_models(await self._client.get("/catalog-models"))
 
     async def delete_catalog(self, catalog_id: str) -> None:
         handle_response(await self._client.delete(catalog_path(catalog_id)))

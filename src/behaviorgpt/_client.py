@@ -33,6 +33,7 @@ from behaviorgpt.types import (
     AutocompleteResponse,
     CartItem,
     CatalogMap,
+    CatalogModel,
     CatalogSummary,
     Domains,
     EmbedJobDetails,
@@ -739,6 +740,7 @@ class UnboxAIClient(_BaseClient):
         startup_grace: Optional[float] = None,
         reference_time: Optional[datetime | str] = None,
         keywords: bool = False,
+        model: Optional[str] = None,
     ) -> EmbedJobDetails:
         """Upload and embed a catalog parquet.
 
@@ -756,6 +758,10 @@ class UnboxAIClient(_BaseClient):
         ready, 12 minutes for a 19,000-item catalog. If it fails the catalog
         still goes live, without them. Off by default; `add_keywords`
         generates them for the catalog later.
+
+        `model` chooses the model that embeds a new catalog, when it is not
+        the deployment's own: a `key` from `list_models()`. A catalog keeps
+        its model, and every call that reads the catalog goes to it.
         """
         return self.catalogs.embed(
             Path(path),
@@ -766,6 +772,7 @@ class UnboxAIClient(_BaseClient):
             startup_grace=startup_grace,
             reference_time=reference_time,
             keywords=keywords,
+            model=model,
         )
 
     def add_items(
@@ -848,6 +855,12 @@ class UnboxAIClient(_BaseClient):
         """The catalogs this key can query: its own, in any status, and the
         shared ones that are ready. `owned` marks the key's own."""
         return self.catalogs.list_catalogs()
+
+    def list_models(self) -> list[CatalogModel]:
+        """The models a new catalog can be embedded with, beside the
+        deployment's own: pass one's `key` as `embed(model=...)`. Empty where
+        there is only the deployment's own."""
+        return self.catalogs.list_models()
 
     def delete_catalog(self, catalog_id: str) -> None:
         """Delete one of this key's catalogs, its items and its index, and
@@ -1145,6 +1158,7 @@ class AsyncUnboxAIClient(_BaseClient):
         startup_grace: Optional[float] = None,
         reference_time: Optional[datetime | str] = None,
         keywords: bool = False,
+        model: Optional[str] = None,
     ) -> EmbedJobDetails:
         """Upload and embed a catalog parquet; see `UnboxAIClient.embed`.
 
@@ -1159,6 +1173,7 @@ class AsyncUnboxAIClient(_BaseClient):
             startup_grace=startup_grace,
             reference_time=reference_time,
             keywords=keywords,
+            model=model,
         )
 
     async def add_items(
@@ -1213,6 +1228,10 @@ class AsyncUnboxAIClient(_BaseClient):
     async def list_catalogs(self) -> list[CatalogSummary]:
         """See `UnboxAIClient.list_catalogs`."""
         return await self.catalogs.list_catalogs()
+
+    async def list_models(self) -> list[CatalogModel]:
+        """See `UnboxAIClient.list_models`."""
+        return await self.catalogs.list_models()
 
     async def delete_catalog(self, catalog_id: str) -> None:
         """See `UnboxAIClient.delete_catalog`."""

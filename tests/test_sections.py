@@ -339,3 +339,25 @@ def test_a_server_without_the_fields_reads_as_no_keywords():
     result, _, _ = wait([status("ready")])
     assert result.keywords is None and result.keywords_error is None
     assert not result.keywords_skipped
+
+
+def test_an_upload_names_no_model_by_default(catalog_path):
+    catalogs, calls = scripted([status("ready")])
+    catalogs.embed(catalog_path)
+    assert b'name="model"' not in calls[0].read()
+
+
+def test_the_clients_pass_the_model_on(catalog_path):
+    client = UnboxAIClient(market="us", api_key="ubx_test", base_url=BASE)
+    client.catalogs, calls = scripted([status("ready")])
+    client.embed(catalog_path, model="behaviorgpt-05b")
+    body = calls[0].read()
+    assert b'name="model"' in body
+    assert b"behaviorgpt-05b" in body
+
+    async_client = AsyncUnboxAIClient(market="us", api_key="ubx_test", base_url=BASE)
+    from .test_async import scripted as async_scripted
+
+    async_client.catalogs, async_calls = async_scripted([status("ready")])
+    asyncio.run(async_client.embed(catalog_path, model="behaviorgpt-05b"))
+    assert b'name="model"' in async_calls[0].read()

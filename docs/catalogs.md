@@ -36,6 +36,19 @@ client.delete_catalog("cat_...")
 - `delete_catalog()` removes one of your catalogs with its items and frees its slot. It cannot be undone.
 - Deleting another key's catalog fails with status 404, the same as an unknown id. While a job runs for the catalog, deleting fails with status 409; try again once the job is ready or failed.
 
+## Choosing a catalog's model
+
+```python
+for m in client.list_models():
+    print(m.key, m.name, m.keywords)
+
+job = client.embed(path, model="behaviorgpt-05b", wait=True)
+```
+
+- A new catalog is embedded by the deployment's own model unless `embed(model=...)` names another. `list_models()` returns the ones you can name; it is empty where there is only the deployment's own.
+- A catalog keeps its model: every call that reads the catalog goes to that model, and uploading the same name again keeps it.
+- `keywords` on a listed model says whether its catalogs can be embedded with `keywords=True`.
+
 ## Several catalogs at once
 
 `complete`, `sections` and `similar_items` take `catalog_ids` instead of `catalog_id` to rank up to 5 catalogs together, for instance your own catalog and `retail_catalog`. The model reads the history once and scores the items of every catalog on the same scale, so the result is one ranking, not one per catalog.

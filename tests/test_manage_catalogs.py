@@ -127,3 +127,23 @@ def test_the_catalog_id_cannot_reach_another_route():
         client.delete_catalog("../embed-catalog/x?y=1")
     (delete,) = calls
     assert delete.url.raw_path == b"/v1/catalogs/..%2Fembed-catalog%2Fx%3Fy%3D1"
+
+
+MODELS = {
+    "models": [
+        {"key": "behaviorgpt-05b", "name": "BehaviorGPT 0.5B", "keywords": False}
+    ]
+}
+
+
+def test_list_models():
+    client, calls = sync_client(httpx.Response(200, json=MODELS))
+    models = client.list_models()
+
+    assert [(m.key, m.name, m.keywords) for m in models] == [
+        ("behaviorgpt-05b", "BehaviorGPT 0.5B", False)
+    ]
+    assert calls[0].url.path.endswith("/catalog-models")
+
+    client, _ = async_client(httpx.Response(200, json={"models": []}))
+    assert asyncio.run(client.list_models()) == []
