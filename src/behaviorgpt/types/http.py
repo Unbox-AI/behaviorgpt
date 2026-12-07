@@ -250,6 +250,18 @@ class CatalogSummary(BaseModel):
     # uploaded with this API key, so it counts against the key's catalog slots
     # and this key can delete it
     owned: bool
+    # the model that embeds and reads it, when not the deployment's own
+    model: Optional[str] = None
+
+
+class CatalogModel(BaseModel):
+    """A model a new catalog can be embedded with (`GET /catalog-models`)."""
+
+    # what `embed(model=...)` takes
+    key: str
+    name: str
+    # whether its catalogs can have keywords (`embed(keywords=True)`)
+    keywords: bool = False
 
 
 class CatalogMap(BaseModel):
